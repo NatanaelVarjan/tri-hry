@@ -31,6 +31,8 @@ const NOTE = [523, 587, 659, 784, 880, 1047, 1175, 1319]; let step = 0, lastPluc
 G.pluck = () => { const n = performance.now(); if (n - lastPluck < 45) return; if (n - lastPluck > 900) step = 0; lastPluck = n; G.tone(NOTE[step++ % NOTE.length], .16, 'triangle', .11); };
 G.chime = () => [523, 659, 784, 1047].forEach((f, i) => G.tone(f, .35, 'triangle', .1, f, i * .08));
 G.boom = () => { G.tone(150, .7, 'sawtooth', .16, 32); G.tone(90, .9, 'sine', .3, 30); };
+// šumové zvuky: chrumknutie, dopad, svist
+let NB = null; G.hit = (f = 1400, d = .08, v = .2, to = f * .4, type = 'bandpass', Q = .9) => { if (G.mute || !AC) return; if (!NB) { NB = AC.createBuffer(1, AC.sampleRate * .6, AC.sampleRate); const a = NB.getChannelData(0); for (let i = 0; i < a.length; i++) a[i] = Math.random() * 2 - 1; } const t = AC.currentTime, s = AC.createBufferSource(), b = AC.createBiquadFilter(), g = AC.createGain(); s.buffer = NB; b.type = type; b.Q.value = Q; b.frequency.setValueAtTime(f, t); b.frequency.exponentialRampToValueAtTime(Math.max(40, to), t + d); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0008, t + d); s.connect(b).connect(g).connect(AC.destination); s.start(t, Math.random() * .4, d + .03); };
 G.buzz = ms => { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} };
 
 // --- plátno a efekty ---
@@ -38,7 +40,7 @@ const cv = $('cv'), cx = cv.getContext('2d'); G.W = 0; G.H = 0; G.dpr = 1;
 G.layer = (w, h, f, k = G.dpr) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.ceil(w * k)); c.height = Math.max(1, Math.ceil(h * k)); const x = c.getContext('2d'); x.scale(k, k); f(x, w, h); return c; };
 function resize() {
   if (!G.cur) return; const r = $('stage').getBoundingClientRect(); if (!r.width) return;
-  G.dpr = Math.min(G.eco ? 1.5 : 2, devicePixelRatio || 1); G.W = r.width; G.H = r.height; cv.width = Math.round(r.width * G.dpr); cv.height = Math.round(r.height * G.dpr); G.fit?.(G.W, G.H); G.cur.resize(G.W, G.H);
+  G.dpr = Math.min(G.eco ? 1.5 : 2, devicePixelRatio || 1); $('game').classList.toggle('slim', !!G.cur.flat); G.W = r.width; G.H = r.height; cv.width = Math.round(r.width * G.dpr); cv.height = Math.round(r.height * G.dpr); G.fit?.(G.W, G.H); G.cur.resize(G.W, G.H);
 }
 const watch = new ResizeObserver(resize); watch.observe($('stage'));
 G.fx = [];
@@ -47,10 +49,13 @@ G.bits = (x, y, c, n = 8, v = 130) => { for (let i = 0; i < n && G.fx.length < 2
 function drawFx(x, dt) {
   x.textAlign = 'center';
   G.fx = G.fx.filter(p => { p.a += dt; const q = p.a / p.d; if (q >= 1) return false; x.globalAlpha = 1 - q * q;
+    if (p.k === 'c') { if (p.a < 0) return true; const e = q * q * (3 - 2 * q), X = lerp(p.x, p.tx, e) + Math.sin(q * Math.PI) * p.vx, Y = lerp(p.y, p.ty, e) + Math.sin(q * Math.PI) * p.vy; x.globalAlpha = 1; const w = Math.abs(Math.cos(p.a * 13 + p.vx)) * .75 + .25, r = p.r; x.fillStyle = '#5b3205'; x.beginPath(); x.ellipse(X, Y, r * w + 2, r + 2, 0, 0, TAU); x.fill(); x.fillStyle = '#ffb91f'; x.beginPath(); x.ellipse(X, Y, r * w, r, 0, 0, TAU); x.fill(); x.fillStyle = '#ffe88a'; x.beginPath(); x.ellipse(X, Y, r * w * .6, r * .6, 0, 0, TAU); x.fill(); return true; }
     if (p.k === 't') { x.font = `800 ${p.s}px "Baloo 2",sans-serif`; x.lineJoin = 'round'; x.lineWidth = 5; x.strokeStyle = '#1a1020'; const y = p.y - q * 42; x.strokeText(p.t, p.x, y); x.fillStyle = p.c; x.fillText(p.t, p.x, y); }
     else { p.vy += 320 * dt; p.x += p.vx * dt; p.y += p.vy * dt; x.fillStyle = p.c; x.beginPath(); x.arc(p.x, p.y, p.r * (1 - q * .6), 0, TAU); x.fill(); } return true; });
   x.globalAlpha = 1;
 }
+// mince vyletia z miesta a zosypú sa do počítadla hore
+let coinT = 0; G.toHud = (x, y, n = 5) => { const c = $('coin').firstElementChild.getBoundingClientRect(), o = cv.getBoundingClientRect(), tx = c.left - o.left + c.width / 2, ty = c.top - o.top + c.height / 2; for (let i = 0; i < n && G.fx.length < 220; i++) G.fx.push({ k: 'c', x: x + rand(-9, 9), y: y + rand(-9, 9), tx, ty, vx: rand(-70, 70), vy: rand(10, 60), r: rand(6.5, 8.5), a: -i * .035, d: rand(.5, .72) }); clearTimeout(coinT); coinT = setTimeout(() => { const e = $('coin'); e.classList.remove('hop'); void e.offsetWidth; e.classList.add('hop'); }, 520); };
 let bigT = 0; G.big = (t, ms = 1500) => { $('big').textContent = t; $('big').classList.add('on'); clearTimeout(bigT); bigT = setTimeout(() => $('big').classList.remove('on'), ms); };
 G.tip = t => { if ($('tip').textContent !== t) $('tip').textContent = t; };
 
@@ -125,16 +130,18 @@ G.keys = {}; addEventListener('keydown', e => { G.keys[e.key] = 1; if (e.key ===
 // --- slučka ---
 let last = 0, tick = 0, saveT = 0;
 G.S = () => S; G.step = dt => { const g = G.cur; g.s.time += dt; g.update(dt); };
-let touch = 0, dirty = false; for (const e of ['pointerdown', 'pointermove', 'keydown']) addEventListener(e, () => { touch = performance.now(); }, { passive: true });
+let touch = 0, dirty = false, heat = 0, rest = false; for (const e of ['pointerdown', 'pointermove', 'keydown']) addEventListener(e, () => { touch = performance.now(); }, { passive: true });
 function frame(t) {
   requestAnimationFrame(frame); const g = G.cur, past = t - last;
   // V pokoji a pod otvoreným oknom stačí menej snímok; telefón tak chladne.
-  const busy = G.P.on || t - touch < 2e4, calm = !$('sheet').hidden, fps = calm ? 10 : G.eco ? (busy ? 30 : 15) : 60;
+  const busy = G.P.on || t - touch < 2e4, calm = !$('sheet').hidden, live = G.P.on || t - touch < 5e3, fps = calm ? 10 : G.eco ? (busy ? (g?.flat && live && !rest ? G.cap || 60 : 30) : 15) : 60;
   if (past < 1000 / fps - 5) return; last = t; if (!g || !G.W) return;
+  // náročnejšia hra: po 4 minútach naplno si telefón 2 minúty oddýchne pri 30 snímkach
+  if (G.eco && g.heavy) { heat = Math.max(0, heat + Math.min(.2, past / 1000) * (fps === 60 ? 1 : -1.5)); if (heat > 240) rest = true; else if (heat < 60) rest = false; } else { rest = false; heat = 0; }
   const real = Math.min(.2, past / 1000 || 0), dt = Math.min(.07, real);
   for (let r = real; r > 1e-4; r -= .05) G.step(Math.min(.05, r)); if (G.cur !== g) return;
   g.sync(dt); G.render(g.view, dt, busy && !calm ? 1 / fps : 0);
-  const fl = G.eco ? G.grade.flash.value : 0, paint2 = g.hud2d || G.fx.length || fl > .01 || G.P.on || t - touch < 1500;
+  const fl = G.eco || g.flat ? G.grade.flash.value : 0, paint2 = g.hud2d || G.fx.length || fl > .01 || G.P.on || t - touch < 1500;
   if (paint2 || dirty) { cx.setTransform(G.dpr, 0, 0, G.dpr, 0, 0); cx.globalAlpha = 1; cx.globalCompositeOperation = 'source-over'; cx.clearRect(0, 0, G.W, G.H); if (fl > .01) { cx.fillStyle = `rgba(255,245,219,${Math.min(1, fl)})`; cx.fillRect(0, 0, G.W, G.H); } g.draw?.(cx, G.W, G.H); drawFx(cx, dt); }
   dirty = paint2;
   if ((tick += real) > .2) { tick = 0; paint(); } if ((saveT += real) > 5) { saveT = 0; G.save(); }

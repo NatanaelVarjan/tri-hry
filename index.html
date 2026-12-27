@@ -77,6 +77,8 @@ svg{width:1em;height:1em;fill:currentColor;display:block}
 #sheet .grid canvas,#sheet .hero{display:block;margin:0 auto}
 #sheet .unk{height:78px;display:grid;place-content:center;font:800 40px var(--d)}
 #sheet input{width:100%;font:inherit;font-size:16px;padding:12px;border-radius:12px;border:2px solid #ffffff40;background:#0004;color:#fff;user-select:text;-webkit-user-select:text}
+@keyframes hop{35%{transform:scale(1.16)}}#coin.hop{animation:hop .22s}
+.slim #dock{gap:6px;padding:7px 8px max(7px,env(safe-area-inset-bottom))}.slim #dock button{padding:4px 6px 5px;grid-template-columns:25px minmax(0,1fr);gap:2px 5px}.slim #dock span{display:none}.slim #dock strong{font-size:15px;line-height:20px}.slim #tip{bottom:auto;top:92px;left:70px;right:70px;font-size:18px}
 @media (max-width:379px){#dock b{font-size:13.5px}#dock u{font-size:21px}#dock button{grid-template-columns:22px minmax(0,1fr)}}
 @media (max-height:620px){#dock{gap:5px;padding:6px}#dock button{padding:3px 5px}#dock span{display:none}#big{font-size:34px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -88,5 +90,5 @@ svg{width:1em;height:1em;fill:currentColor;display:block}
 <div id="dock"></div><div id="sheet" hidden></div></div>
 <div id="load" hidden><p>Pripravujem svet</p><div><i id="bar"></i></div></div>
 <div id="fail" hidden>Hru sa nepodarilo načítať. Tento prehliadač možno nepodporuje 3D grafiku. Skús stránku obnoviť.</div>
-<script src="three-r180.js"></script><script src="icons.js"></script><script src="core.js"></script><script src="gfx.js"></script><script src="semienko.js"></script><script src="obri.js"></script><script src="svetlonos.js"></script><script src="hriby.js"></script><script src="wrongverse.js"></script>
+<script src="three-r180.js?v=6"></script><script src="icons.js?v=6"></script><script src="core.js?v=6"></script><script src="gfx.js?v=6"></script><script src="semienko.js?v=6"></script><script src="obri.js?v=6"></script><script src="svetlonos.js?v=6"></script><script src="hriby.js?v=6"></script><script src="wrongverse.js?v=6"></script>
 <script>{ $('back').append(icon('back')); $('shop').append(icon('shop')); $('coin').insertAdjacentHTML('afterbegin', '<svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14" fill="#c9780c" stroke="#1a1020" stroke-width="3"/><circle cx="16" cy="14.6" r="11.6" fill="#ffc935"/><circle cx="16" cy="14.6" r="7.4" fill="#ffe27d"/></svg>'); $('cred').onclick = () => G.credits(); G.boot(); }</script></body></html>
