@@ -1,13 +1,13 @@
-# Tri hry na skúšku
+# Štyri hry na skúšku
 
-Tri prototypy mobilných hier, ktoré sa ovládajú jedným prstom: Semienko, Pukancová apokalypsa a Svetlonos.
+Štyri prototypy mobilných hier, ktoré sa ovládajú jedným prstom: Semienko, Pukancová apokalypsa, Svetlonos a Wrongverse.
 Statický web bez zostavovania, stačí GitHub Pages. Lokálne: `python -m http.server` a otvor `http://localhost:8000`.
 
 | Súbor | Obsah |
 | --- | --- |
 | `core.js` | ukladanie, zvuk, vylepšenia, obchod, menu |
 | `gfx.js` | spoločná 3D vrstva |
-| `semienko.js`, `pukance.js`, `svetlonos.js` | jednotlivé hry |
+| `semienko.js`, `pukance.js`, `svetlonos.js`, `wrongverse.js` | jednotlivé hry |
 | `m/` | 3D modely zabalené ako base64 |
 
 ## Použité voľné zdroje
