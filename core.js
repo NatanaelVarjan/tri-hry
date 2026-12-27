@@ -38,7 +38,7 @@ const cv = $('cv'), cx = cv.getContext('2d'); G.W = 0; G.H = 0; G.dpr = 1;
 G.layer = (w, h, f, k = G.dpr) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.ceil(w * k)); c.height = Math.max(1, Math.ceil(h * k)); const x = c.getContext('2d'); x.scale(k, k); f(x, w, h); return c; };
 function resize() {
   if (!G.cur) return; const r = $('stage').getBoundingClientRect(); if (!r.width) return;
-  G.dpr = Math.min(2, devicePixelRatio || 1); G.W = r.width; G.H = r.height; cv.width = Math.round(r.width * G.dpr); cv.height = Math.round(r.height * G.dpr); G.fit?.(G.W, G.H); G.cur.resize(G.W, G.H);
+  G.dpr = Math.min(G.eco ? 1.5 : 2, devicePixelRatio || 1); G.W = r.width; G.H = r.height; cv.width = Math.round(r.width * G.dpr); cv.height = Math.round(r.height * G.dpr); G.fit?.(G.W, G.H); G.cur.resize(G.W, G.H);
 }
 const watch = new ResizeObserver(resize); watch.observe($('stage'));
 G.fx = [];
@@ -89,7 +89,7 @@ function shop() {
     item('Dvojitý zisk navždy', 'Platí pre všetko, čo zarobíš', '4,99 €', () => { s.own.x2 = 1; }, s.own.x2);
     item(g.helper[0], g.helper[1], '2,99 €', () => { s.own.help = 1; g.buyHelp?.(); }, s.own.help);
     item('Štartovací balíček', 'Peniaze na najbližších pár vylepšení', '1,99 €', () => { s.coins += Math.max(200, 4 * Math.min(...g.ups.filter(u => lv(u.id) < (u.max?.() ?? 1e9)).map(u => u.cost(lv(u.id))))); });
-    G.row(box, [G.mute ? 'Zapnúť zvuk' : 'Vypnúť zvuk', () => { G.mute = !G.mute; S.mute = G.mute; G.save(); shop(); }], ['Začať odznova', wipe], ['Hrať ďalej', G.close, 1]);
+    G.row(box, [G.mute ? 'Zapnúť zvuk' : 'Vypnúť zvuk', () => { G.mute = !G.mute; S.mute = G.mute; G.save(); shop(); }], [G.eco ? 'Krajší obraz' : 'Šetriť telefón', () => { S.look = G.eco ? 'hq' : 'eco'; G.save(); location.reload(); }], ['Začať odznova', wipe], ['Hrať ďalej', G.close, 1]);
   });
 }
 function wipe() { G.sheet('Začať odznova?', 'Postup v tejto hre sa vymaže.', b => G.row(b, ['Nie', G.close, 1], ['Áno, vymazať', () => { const g = G.cur; delete S[g.id]; G.close(); g.s = G.state(g); g.start(); resize(); dock(); G.save(); }])); }
@@ -125,13 +125,21 @@ G.keys = {}; addEventListener('keydown', e => { G.keys[e.key] = 1; if (e.key ===
 // --- slučka ---
 let last = 0, tick = 0, saveT = 0;
 G.S = () => S; G.step = dt => { const g = G.cur; g.s.time += dt; g.update(dt); };
+let touch = 0, dirty = false; for (const e of ['pointerdown', 'pointermove', 'keydown']) addEventListener(e, () => { touch = performance.now(); }, { passive: true });
 function frame(t) {
-  const dt = Math.min(.05, (t - last) / 1000 || 0); last = t; const g = G.cur;
-  if (g && G.W) { G.step(dt); cx.setTransform(G.dpr, 0, 0, G.dpr, 0, 0); cx.globalAlpha = 1; cx.globalCompositeOperation = 'source-over'; cx.clearRect(0, 0, G.W, G.H); g.sync(dt); G.render(g.view, dt); g.draw?.(cx, G.W, G.H); drawFx(cx, dt);
-    if ((tick += dt) > .15) { tick = 0; paint(); } if ((saveT += dt) > 5) { saveT = 0; G.save(); } }
-  requestAnimationFrame(frame);
+  requestAnimationFrame(frame); const g = G.cur, past = t - last;
+  // V pokoji a pod otvoreným oknom stačí menej snímok; telefón tak chladne.
+  const busy = G.P.on || t - touch < 2e4, calm = !$('sheet').hidden, fps = calm ? 10 : G.eco ? (busy ? 30 : 15) : 60;
+  if (past < 1000 / fps - 5) return; last = t; if (!g || !G.W) return;
+  const real = Math.min(.2, past / 1000 || 0), dt = Math.min(.07, real);
+  for (let r = real; r > 1e-4; r -= .05) G.step(Math.min(.05, r)); if (G.cur !== g) return;
+  g.sync(dt); G.render(g.view, dt, busy && !calm ? 1 / fps : 0);
+  const fl = G.eco ? G.grade.flash.value : 0, paint2 = g.hud2d || G.fx.length || fl > .01 || G.P.on || t - touch < 1500;
+  if (paint2 || dirty) { cx.setTransform(G.dpr, 0, 0, G.dpr, 0, 0); cx.globalAlpha = 1; cx.globalCompositeOperation = 'source-over'; cx.clearRect(0, 0, G.W, G.H); if (fl > .01) { cx.fillStyle = `rgba(255,245,219,${Math.min(1, fl)})`; cx.fillRect(0, 0, G.W, G.H); } g.draw?.(cx, G.W, G.H); drawFx(cx, dt); }
+  dirty = paint2;
+  if ((tick += real) > .2) { tick = 0; paint(); } if ((saveT += real) > 5) { saveT = 0; G.save(); }
 }
 addEventListener('pagehide', G.save); document.addEventListener('visibilitychange', () => { if (document.hidden) G.save(); });
 G.add = g => { G.games[g.id] = g; G.order.push(g.id); };
 let mw = 0; addEventListener('resize', () => { if (!G.cur && Math.abs(innerWidth - mw) > 4) { mw = innerWidth; G.menu(); } });
-G.boot = () => { mw = innerWidth; const h = self.claude?.hot; const go = d => { if (d?.S) S = d.S; G.menu(); requestAnimationFrame(frame); }; h?.snapshot?.(() => ({ S })); h?.ready ? h.ready(go) : go(h?.data); const v = /^\?v=(\d{1,12})-(\d{1,3})$/.exec(location.search); if (v) { G.duel = { s: +v[1], n: +v[2] }; G.play('wrongverse'); } };
+G.boot = () => { mw = innerWidth; const h = self.claude?.hot; const go = d => { if (d?.S) S = d.S; G.eco = S.look ? S.look === 'eco' : matchMedia('(pointer:coarse)').matches; G.menu(); requestAnimationFrame(frame); }; h?.snapshot?.(() => ({ S })); h?.ready ? h.ready(go) : go(h?.data); const v = /^\?v=(\d{1,12})-(\d{1,3})$/.exec(location.search); if (v) { G.duel = { s: +v[1], n: +v[2] }; G.play('wrongverse'); } };

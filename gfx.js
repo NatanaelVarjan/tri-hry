@@ -13,22 +13,30 @@ fwp = instanceMatrix * fwp;
 fwp = modelMatrix * fwp; float fan = atan(fwp.z, fwp.x); vFogDepth = length(fwp.xz) + sin(fan * 5.) * .22 + sin(fan * 11. + 1.) * .16;
 #endif
 #endif`;
+// Šetrný režim (telefóny): bez dodatočných prechodov cez celý obraz, menej bodov, lacnejšie tiene.
+T3.ShaderChunk.tonemapping_fragment += '\n#if defined( TONE_MAPPING )\ngl_FragColor.rgb = max(vec3(0.), mix(vec3(dot(gl_FragColor.rgb, vec3(.3, .59, .11))), gl_FragColor.rgb, 1.08));\n#endif';
 let R, comp, bloom, pass, grade, env, q = 1, slow = 0, warm = 0, odd = 0; const libs = {};
 G.gfx = async () => {
-  if (R) return; R = G.R = new T3.WebGLRenderer({ canvas: $('gl'), antialias: true, powerPreference: 'high-performance' });
-  R.toneMapping = T3.ACESFilmicToneMapping; R.shadowMap.enabled = true; R.shadowMap.type = T3.PCFSoftShadowMap; G.aniso = Math.min(8, R.capabilities.getMaxAnisotropy());
+  if (R) return; R = G.R = new T3.WebGLRenderer({ canvas: $('gl'), antialias: G.eco, powerPreference: G.eco ? 'default' : 'high-performance' });
+  R.toneMapping = T3.ACESFilmicToneMapping; R.shadowMap.enabled = true; R.shadowMap.type = G.eco ? T3.PCFShadowMap : T3.PCFSoftShadowMap; G.aniso = Math.min(G.eco ? 2 : 8, R.capabilities.getMaxAnisotropy());
   const p = new T3.PMREMGenerator(R); env = G.env = p.fromScene(new T3.RoomEnvironment(), .04).texture;
+  if (G.eco) { G.grade = { vig: { value: .3 }, flash: { value: 0 } }; return; }
   comp = new T3.EffectComposer(R, new T3.WebGLRenderTarget(4, 4, { type: T3.HalfFloatType, samples: 4 })); pass = new T3.RenderPass(new T3.Scene(), new T3.PerspectiveCamera()); bloom = new T3.UnrealBloomPass(new T3.Vector2(4, 4), .5, .6, .85);
   grade = new T3.ShaderPass({ uniforms: { tDiffuse: { value: null }, vig: { value: .3 }, flash: { value: 0 } }, vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'uniform sampler2D tDiffuse;uniform float vig,flash;varying vec2 u;void main(){vec4 c=texture2D(tDiffuse,u);vec2 d=u-.5;c.rgb*=1.-vig*smoothstep(.12,.62,dot(d,d)*1.5);float l=dot(c.rgb,vec3(.3,.59,.11));c.rgb=mix(vec3(l),c.rgb,1.1);c.rgb=mix(c.rgb,vec3(1.,.96,.86),flash);gl_FragColor=c;}' });
   comp.addPass(pass); comp.addPass(bloom); comp.addPass(new T3.OutputPass()); comp.addPass(grade); G.grade = grade.uniforms;
 };
-G.fit = (w, h) => { if (!R) return; const d = Math.min(2, devicePixelRatio || 1) * q; R.setPixelRatio(d); R.setSize(w, h, false); comp.setPixelRatio(d); comp.setSize(w, h); bloom.setSize(w * d / 2, h * d / 2); };
-G.render = (v, dt) => {
+G.fit = (w, h) => { if (!R) return; const d = Math.min(G.eco ? 1.5 : 2, devicePixelRatio || 1) * q; R.setPixelRatio(d); R.setSize(w, h, false); if (!comp) return; comp.setPixelRatio(d); comp.setSize(w, h); bloom.setSize(w * d / 2, h * d / 2); };
+G.render = (v, dt, goal) => {
+  if (!comp) {
+    if (vg !== v.vig) { vg = v.vig; $('cv').style.background = `radial-gradient(farthest-corner,#0000 42%,rgba(0,0,0,${(vg ?? .3) * .8}))`; }
+    R.toneMappingExposure = v.exp ?? 1; R.shadowMap.autoUpdate = false; if (!(odd++ % (v.sh ?? 3))) R.shadowMap.needsUpdate = true; R.render(v.scene, v.cam); tune(dt, goal); return;
+  }
   pass.scene = v.scene; pass.camera = v.cam; bloom.strength = v.bloom ?? .4; bloom.threshold = v.thr ?? .9; bloom.radius = .65; R.toneMappingExposure = v.exp ?? 1; G.grade.vig.value = v.vig ?? .3;
   bloom.enabled = q > .6; R.shadowMap.autoUpdate = false; if (!v.half || (odd ^= 1)) R.shadowMap.needsUpdate = true; comp.render(dt);
-  // slabší telefón: postupne zníž rozlíšenie, nikdy nie počas načítania
-  if ((warm += dt) > 2 && dt < .049) { slow += dt > .026 ? 1 : -2; slow = Math.max(0, slow); if (slow > 70 && q > .55) { q -= .15; slow = 0; G.fit(G.W, G.H); } }
+  tune(dt, goal);
 };
+// slabší telefón: postupne zníž rozlíšenie, nikdy nie počas načítania
+let vg; const tune = (dt, goal) => { if (!goal) { slow = 0; return; } if ((warm += dt) > 2 && dt < .12) { slow += dt > goal * 1.45 ? 1 : -2; slow = Math.max(0, slow); if (slow > 45 && q > .55) { q -= .15; slow = 0; G.fit(G.W, G.H); } } };
 G.resetWarm = () => { warm = slow = 0; };
 
 // --- modely ---
@@ -60,8 +68,9 @@ G.tex = (w, h, f, rep) => { const t = new T3.CanvasTexture(G.layer(w, h, f, 1));
 G.sky = (...c) => G.tex(4, 256, x => { const g = x.createLinearGradient(0, 0, 0, 256); c.forEach((k, i) => g.addColorStop(i / (c.length - 1), k)); x.fillStyle = g; x.fillRect(0, 0, 4, 256); });
 G.points = (n, c, s, f, add = true) => { const a = new Float32Array(n * 3); for (let i = 0; i < n; i++) a.set(f(i), i * 3); const g = new T3.BufferGeometry(); g.setAttribute('position', new T3.BufferAttribute(a, 3)); const p = new T3.Points(g, new T3.PointsMaterial({ color: c, size: s, map: G.glowTex(), transparent: true, depthWrite: false, blending: add ? T3.AdditiveBlending : T3.NormalBlending, fog: false })); p.frustumCulled = false; return p; };
 G.std = (c, r = .8, o = {}) => new T3.MeshStandardMaterial({ color: c, roughness: r, envMapIntensity: .5, ...o });
+G.gloss = o => G.eco ? new T3.MeshStandardMaterial((({ clearcoat, clearcoatRoughness, ...r }) => r)(o)) : new T3.MeshPhysicalMaterial(o);
 G.mesh = (g, m, x = 0, y = 0, z = 0) => { const o = new T3.Mesh(g, m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; return o; };
 G.box = (w, h, d, m, x, y, z) => G.mesh(new T3.BoxGeometry(w, h, d), m, x, y, z);
 G.noise = seed => { const r = rng(seed), P = Array.from({ length: 256 }, () => r()), g = (a, b) => P[(a * 57 + b * 131 & 255)]; return (x, y) => { const i = Math.floor(x), j = Math.floor(y); let u = x - i, v = y - j; u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v); return lerp(lerp(g(i, j), g(i + 1, j), u), lerp(g(i, j + 1), g(i + 1, j + 1), u), v); }; };
-G.sun = (c, i, x, y, z, w, h = w, map = 2048) => { const l = new T3.DirectionalLight(c, i); l.position.set(x, y, z); l.castShadow = true; l.shadow.mapSize.set(map, map); Object.assign(l.shadow.camera, { left: -w, right: w, top: h, bottom: -h, near: .5, far: 90 }); l.shadow.bias = -.0006; l.shadow.normalBias = .03; l.shadow.radius = 4; return l; };
+G.sun = (c, i, x, y, z, w, h = w, map = 2048) => { const l = new T3.DirectionalLight(c, i); l.position.set(x, y, z); l.castShadow = true; if (G.eco) map /= 2; l.shadow.mapSize.set(map, map); Object.assign(l.shadow.camera, { left: -w, right: w, top: h, bottom: -h, near: .5, far: 90 }); l.shadow.bias = -.0006; l.shadow.normalBias = .03; l.shadow.radius = 4; return l; };
 }

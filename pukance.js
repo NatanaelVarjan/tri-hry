@@ -85,7 +85,7 @@ const me = {
     sc = new T3.Scene(); sc.environment = G.env; sc.environmentIntensity = .28; cam = new T3.PerspectiveCamera(30, 1, .5, 120); me.view = { scene: sc, cam, half: 1, bloom: .22, thr: 1.5, exp: .86, vig: .3 };
     sun = G.sun('#fff', 2.6, -5, 13, 11, 9, 14); sun.target.position.set(0, 7, 0); hemi = new T3.HemisphereLight('#fff', '#a76', 1); sc.add(sun, sun.target, hemi); pl = new T3.PointLight('#ff7a1f', 0, 6, 1.6); pl2 = new T3.PointLight('#ff7a1f', 0, 6, 1.6); sc.add(pl, pl2);
     const cm = new T3.MeshStandardMaterial({ vertexColors: true, roughness: .72, envMapIntensity: .7, emissive: '#6b3a0c', emissiveIntensity: .1 }); pileM = [cornGeo(3), cornGeo(8), cornGeo(15)].map(g => { const m = G.inst(g, cm, CAP); sc.add(m); return m; }); flyM = G.inst(cornGeo(21), cm, 420); sc.add(flyM);
-    kerM = G.inst(kernelGeo(), new T3.MeshPhysicalMaterial({ vertexColors: true, roughness: .22, clearcoat: .8, clearcoatRoughness: .2, envMapIntensity: 1 }), 170); kerM.setColorAt(0, new T3.Color()); sc.add(kerM);
+    kerM = G.inst(kernelGeo(), G.gloss({ vertexColors: true, roughness: .22, clearcoat: .8, clearcoatRoughness: .2, envMapIntensity: 1 }), 170); kerM.setColorAt(0, new T3.Color()); sc.add(kerM);
     back = G.mesh(new T3.PlaneGeometry(10.4, 1, N - 1, 1), G.std('#d9a552', 1)); back.position.z = -1.5; back.castShadow = false; sc.add(back);
     fl0 = G.flame(2.5); sc.add(fl0); for (let i = 0; i < 8; i++) { const f = G.flame(1.35); flames.push(f); sc.add(f); }
   },

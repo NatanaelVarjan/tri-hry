@@ -16,7 +16,7 @@ const crystalGeo = () => { const L = [], r = rng(6); for (const [a, b, h, w, t] 
 const starGeo = () => { const s = new T3.Shape(); for (let i = 0; i < 10; i++) { const q = i % 2 ? .24 : .52, a = i / 10 * TAU + Math.PI / 2; s[i ? 'lineTo' : 'moveTo'](Math.cos(a) * q, Math.sin(a) * q); } const g = new T3.ExtrudeGeometry(s, { depth: .14, bevelEnabled: true, bevelSize: .07, bevelThickness: .08, bevelSegments: 2 }); g.center(); return g; };
 const scr = (x, y, h = 0) => { const v = G.V(x * K, h, y * K).project(camr); return [(v.x + 1) / 2 * G.W, (1 - v.y) / 2 * G.H]; };
 const me = {
-  id: 'svetlonos', name: 'Svetlonos', tag: 'Najzárobkovejšia', line: 'Nakŕm oheň, zažeň tmu, postav osadu.',
+  id: 'svetlonos', hud2d: 1, name: 'Svetlonos', tag: 'Najzárobkovejšia', line: 'Nakŕm oheň, zažeň tmu, postav osadu.',
   theme: { dock: '#151b36', btn: '#2a3565', hot: '#ffae2b', on: '#3a1a02' }, helper: ['Dvaja verní osadníci', 'Natrvalo ti nosia suroviny k ohňu'],
   fresh: () => ({ fire: 0, fuel: 0, got: 0, home: 0 }),
   ups: [
@@ -47,7 +47,7 @@ const me = {
     items = items.filter(i => (i.a += dt * 3.2) < 1); cam.x += (hero.x - cam.x) * Math.min(1, dt * 6); cam.y += (hero.y - 14 - cam.y) * Math.min(1, dt * 6); },
   view: null, load: cb => G.loadAll(['svet', 'barbarian', 'knight', 'mage', 'rogue_hooded'], cb),
   build() {
-    sc = new T3.Scene(); sc.background = new T3.Color('#050817'); sc.fog = new T3.Fog('#050817', 3, 6); sc.environment = G.env; sc.environmentIntensity = .16; camr = new T3.PerspectiveCamera(32, 1, 1, 140); me.view = { scene: sc, cam: camr, bloom: .55, thr: .82, exp: 1, vig: .42 }; clips = Object.fromEntries(G.raw('barbarian').animations.map(a => [a.name, a]));
+    sc = new T3.Scene(); sc.background = new T3.Color('#050817'); sc.fog = new T3.Fog('#050817', 3, 6); sc.environment = G.env; sc.environmentIntensity = .16; camr = new T3.PerspectiveCamera(32, 1, 1, 140); me.view = { scene: sc, cam: camr, sh: 2, bloom: .55, thr: .82, exp: 1, vig: .42 }; clips = Object.fromEntries(G.raw('barbarian').animations.map(a => [a.name, a]));
     hemi = new T3.HemisphereLight('#5c84ff', '#28306b', .8); moon = G.sun('#86a6ff', 1.3, -9, 16, 5, 15); sc.add(hemi, moon, moon.target); fireL = new T3.PointLight('#ff8b33', 90, 14, 1.35); fireL.position.set(0, 2.1, .4); lan = new T3.PointLight('#ffc06a', 1.6, 4.5, 1.5); sc.add(fireL, lan);
     const n = G.noise(4), gg = new T3.PlaneGeometry(76, 76, 190, 190); gg.rotateX(-Math.PI / 2); const p = gg.attributes.position, col = new Float32Array(p.count * 3), c = new T3.Color(); for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), d = Math.hypot(x, z), w = clamp((d - 1.6) / 2.4, 0, 1), h = (n(x * .55 + 40, z * .55 + 40) - .5) * .5 + (n(x * 1.7 + 9, z * 1.7 + 9) - .5) * .16; p.setY(i, h * w - .05); c.set('#7d6a5c').lerp(new T3.Color('#d3e0ff'), clamp((d - 1.5 + (n(x * 2 + 50, z * 2 + 50) - .5) * 1.7) / 1.3, 0, 1)); col.set([c.r, c.g, c.b], i * 3); } gg.setAttribute('color', new T3.BufferAttribute(col, 3)); gg.computeVertexNormals();
     const bump = G.tex(256, 256, x => { x.fillStyle = '#808080'; x.fillRect(0, 0, 256, 256); const r = rng(3); for (let i = 0; i < 9000; i++) { const v = 100 + r() * 90 | 0; x.fillStyle = `rgba(${v},${v},${v},.35)`; x.fillRect(r() * 256, r() * 256, 1 + r() * 2, 1 + r() * 2); } }, [26, 26]); const ground = G.mesh(gg, G.std('#fff', .82, { vertexColors: true, bumpMap: bump, bumpScale: 1.2 })); ground.castShadow = false; sc.add(ground);
