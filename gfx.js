@@ -27,6 +27,8 @@ G.gfx = async () => {
 };
 G.fit = (w, h) => { if (!R) return; const d = Math.min(G.eco ? 1.5 : 2, devicePixelRatio || 1) * q; R.setPixelRatio(d); R.setSize(w, h, false); if (!comp) return; comp.setPixelRatio(d); comp.setSize(w, h); bloom.setSize(w * d / 2, h * d / 2); };
 G.render = (v, dt, goal) => {
+  // Tiene posúvajú počítadlo snímok; bez tohto by Three.js po snímke s tieňmi vynechal posun kostry (telo mešká za čiapkou).
+  R.info.render.frame++;
   if (!comp) {
     if (vg !== v.vig) { vg = v.vig; $('cv').style.background = `radial-gradient(farthest-corner,#0000 42%,rgba(0,0,0,${(vg ?? .3) * .8}))`; }
     R.toneMappingExposure = v.exp ?? 1; R.shadowMap.autoUpdate = false; if (!(odd++ % (v.sh ?? 3))) R.shadowMap.needsUpdate = true; R.render(v.scene, v.cam); tune(dt, goal); return;
