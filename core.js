@@ -79,7 +79,7 @@ G.close = () => { $('sheet').hidden = true; $('sheet').replaceChildren(); if (G.
 G.row = (s, ...b) => { const r = el('div', null, 'row'); for (const [t, f, main] of b) { const e = el('button', t, main ? 'main' : ''); e.onclick = () => f(e); r.append(e); } s.append(r); return r; };
 G.credits = () => { const d = el('div'); d.id = 'sheet'; d.style.position = 'fixed'; const s = el('section'); s.append(el('h2', 'Voľné zdroje v hrách'));
   for (const [n, t, u] of [['3D modely KayKit od Kay Lousberg', 'CC0, voľné aj na komerčné použitie', 'https://kaylousberg.com'], ['Three.js', 'MIT', 'https://threejs.org'], ['Phosphor Icons', 'MIT', 'https://phosphoricons.com'], ['Písma Baloo 2 a Nunito', 'SIL Open Font License', 'https://fonts.google.com']]) { const p = el('p'), a = el('a', n); a.href = u; a.target = '_blank'; a.rel = 'noopener'; p.append(a, el('br'), t); s.append(p); }
-  s.append(el('p', 'Kvety, pukance, plamene, kryštály, celý Wrongverse a zvuky vytvára kód hier.')); G.row(s, ['Zavrieť', () => d.remove(), 1]); d.append(s); d.onclick = e => { if (e.target === d) d.remove(); }; document.body.append(d); };
+  s.append(el('p', 'Kvety, obrie jedlo, príšerky, plamene, kryštály, celý Wrongverse a zvuky vytvára kód hier.')); G.row(s, ['Zavrieť', () => d.remove(), 1]); d.append(s); d.onclick = e => { if (e.target === d) d.remove(); }; document.body.append(d); };
 $('sheet').onclick = e => { if (e.target === $('sheet') && !G.locked) G.close(); };
 function shop() {
   const g = G.cur, s = g.s;
